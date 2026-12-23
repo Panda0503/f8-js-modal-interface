@@ -7,6 +7,8 @@ function Modal(options = {}) {
         destroyOnClose = true,
         cssClass = [],
         closeMethods = ["button", "overlay", "escape"],
+        onOpen,
+        onClose,
     } = options;
     const template = $(`#${templateId}`);
 
@@ -108,13 +110,20 @@ function Modal(options = {}) {
         document.body.classList.add("no-scroll");
         document.body.style.paddingRight = getScrollbarWidth() + "px";
 
+        this._backdrop.ontransitionend = (e) => {
+            if (e.propertyName !== "transform") return;
+            if (typeof onClose === "function") onOpen();
+        };
+
         return this._backdrop;
     };
 
     // Close Modal
     this.close = (destroy = destroyOnClose) => {
         this._backdrop.classList.remove("show");
-        this._backdrop.ontransitionend = () => {
+        this._backdrop.ontransitionend = (e) => {
+            if (e.propertyName !== "transform") return;
+
             if (this._backdrop && destroy) {
                 this._backdrop.remove();
                 this._backdrop = null;
@@ -123,6 +132,8 @@ function Modal(options = {}) {
             // Enable scrolling
             document.body.classList.remove("no-scroll");
             document.body.style.paddingRight = "";
+
+            if (typeof onClose === "function") onClose();
         };
     };
 
@@ -135,13 +146,19 @@ const modal1 = new Modal({
     templateId: "modal-1",
     // closeMethods: ["button", "overlay", "escape"],
     destroyOnClose: false,
+    onOpen: () => {
+        console.log("Modal 1 opened.");
+    },
+    onClose: () => {
+        console.log("Modal 1 closed.");
+    },
 });
 
 $("#open-modal-1").onclick = () => {
     const modalElement = modal1.open();
     // modal1.close();
-    const img = modalElement.querySelector("img");
-    console.log(img);
+    // const img = modalElement.querySelector("img");
+    // console.log(img);
 };
 
 const modal2 = new Modal({
@@ -150,10 +167,10 @@ const modal2 = new Modal({
     footer: true,
     cssClass: ["class1", "class2", "classN"],
     onOpen: () => {
-        console.log("Modal opened.");
+        console.log("Modal 2 opened.");
     },
     onClose: () => {
-        console.log("Modal closed.");
+        console.log("Modal 2 closed.");
     },
 });
 
