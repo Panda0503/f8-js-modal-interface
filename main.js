@@ -1,6 +1,8 @@
 const $ = document.querySelector.bind(document);
 const $$ = document.querySelectorAll.bind(document);
 
+Modal.elements = [];
+
 function Modal(options = {}) {
     const {
         templateId,
@@ -115,6 +117,8 @@ function Modal(options = {}) {
 
     // Open Modal
     this.open = () => {
+        Modal.elements.push(this);
+
         if (!this._backdrop) {
             this._build();
         }
@@ -122,6 +126,10 @@ function Modal(options = {}) {
         setTimeout(() => {
             this._backdrop.classList.add("show");
         }, 0);
+
+        // Disable scrolling
+        document.body.classList.add("no-scroll");
+        document.body.style.paddingRight = getScrollbarWidth() + "px";
 
         // Attack event listeners
         if (this._allowBackdropClose) {
@@ -133,22 +141,21 @@ function Modal(options = {}) {
         }
 
         if (this._allowEscapeClose) {
-            document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") {
-                    this.close();
-                }
-            });
+            document.addEventListener("keydown", this._handleEscapeKey);
         }
-
-        // Disable scrolling
-        document.body.classList.add("no-scroll");
-        document.body.style.paddingRight = getScrollbarWidth() + "px";
 
         this.onTransitionEnd(() => {
             if (typeof onClose === "function") onOpen();
         });
 
         return this._backdrop;
+    };
+
+    this._handleEscapeKey = (e) => {
+        const lastModal = Modal.elements[Modal.elements.length - 1];
+        if (e.key === "Escape" && this === lastModal) {
+            this.close();
+        }
     };
 
     this.onTransitionEnd = (callback) => {
@@ -160,7 +167,13 @@ function Modal(options = {}) {
 
     // Close Modal
     this.close = (destroy = destroyOnClose) => {
+        Modal.elements.pop();
+
         this._backdrop.classList.remove("show");
+
+        if (this._allowEscapeClose) {
+            document.removeEventListener("keydown", this._handleEscapeKey);
+        }
 
         this.onTransitionEnd(() => {
             if (this._backdrop && destroy) {
@@ -170,8 +183,10 @@ function Modal(options = {}) {
             }
 
             // Enable scrolling
-            document.body.classList.remove("no-scroll");
-            document.body.style.paddingRight = "";
+            if (!Modal.elements.length) {
+                document.body.classList.remove("no-scroll");
+                document.body.style.paddingRight = "";
+            }
 
             if (typeof onClose === "function") onClose();
         });
@@ -230,7 +245,7 @@ $("#open-modal-2").onclick = () => {
 
 const modal3 = new Modal({
     templateId: "modal-3",
-    closeMethods: [],
+    // closeMethods: [],
     footer: true,
     onOpen: () => {
         console.log("Modal 3 opened.");
@@ -255,4 +270,6 @@ modal3.addFooterButton("<span>Agree</span>", "modal-btn primary", (e) => {
     modal3.close();
 });
 
-modal3.open();
+$("#open-modal-3").onclick = () => {
+    modal3.open();
+};
